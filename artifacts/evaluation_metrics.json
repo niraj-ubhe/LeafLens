@@ -1,0 +1,9 @@
+{
+    "test_accuracy": 0.9816,
+    "macro_precision": 0.9829,
+    "macro_recall": 0.9758,
+    "macro_f1": 0.9788,
+    "weighted_f1": 0.9814,
+    "test_images": 4732,
+    "classes": 38
+}

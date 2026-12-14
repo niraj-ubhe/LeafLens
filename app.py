@@ -1,5 +1,5 @@
 import streamlit as st
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 
 from src.prediction import predict_image
 from src.grad_cam import generate_gradcam
@@ -27,13 +27,8 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-
-header, _ = st.columns([4, 1])
-with header:
-    st.title("🌿 LeafLens")
-
+st.title("🌿 LeafLens")
 st.divider()
-
 st.header("Analyze a leaf")
 st.write(
     "Upload a clear plant leaf image to see the model’s top disease predictions "
@@ -47,60 +42,79 @@ uploaded_file = st.file_uploader(
 )
 
 if uploaded_file is not None:
-    image = Image.open(uploaded_file).convert("RGB")
+    try:
+        image = Image.open(uploaded_file).convert("RGB")
+        preview, action = st.columns([1.35, 1], vertical_alignment="center")
+        with preview:
+            st.image(image, caption="Uploaded leaf", use_container_width=True)
+        with action:
+            st.markdown("#### Image selected")
+            st.caption("Review the image, then run the analysis.")
+            analyze = st.button("Analyze Leaf", type="primary", use_container_width=True)
 
-    preview, action = st.columns([1.35, 1], vertical_alignment="center")
-    with preview:
-        st.image(image, caption="Uploaded leaf", use_container_width=True)
-    with action:
-        st.markdown("#### Image selected")
-        st.caption("Review the image, then run the analysis.")
-        analyze = st.button("Analyze Leaf", type="primary", use_container_width=True)
-
-    if analyze:
-        with st.spinner("Analyzing leaf image…"):
-            results = predict_image(image)
-            heatmap, predicted_class = generate_gradcam(image)
-
-        best_result = results[0]
-        confidence = best_result["confidence"]
-
-        st.divider()
-        st.header("Results")
-
-        result_col, explain_col = st.columns([1, 1.15], gap="large")
-        with result_col:
-            with st.container(border=True):
-                st.caption("PREDICTED DISEASE")
-                st.subheader(best_result["class_name"])
-                st.metric("Model confidence", f"{confidence:.2f}%")
-
-                st.markdown("**Top 3 predictions**")
-                for result in results[:3]:
-                    st.write(
-                        f"{result['class_name']} · {result['confidence']:.2f}%"
+        if analyze:
+            try:
+                with st.spinner("Loading the local model and analyzing the image…"):
+                    results = predict_image(image)
+                    heatmap, overlay, gradcam_class = generate_gradcam(
+                        image,
+                        target_class_index=results[0]["class_index"],
                     )
-                    st.progress(min(result["confidence"] / 100, 1.0))
 
-            if confidence < 60:
-                st.warning(
-                    "The model is uncertain about this prediction. "
-                    "Try uploading a clearer leaf image."
-                )
+                best_result = results[0]
+                confidence = best_result["confidence"]
 
-        with explain_col:
-            with st.container(border=True):
-                st.subheader("Why this prediction?")
-                st.caption(
-                    "The heatmap highlights image regions that influenced the "
-                    "model’s prediction. It does not confirm the biological "
-                    "location of the disease."
-                )
-                st.image(
-                    heatmap,
-                    caption="Grad-CAM heatmap overlay",
-                    use_container_width=True,
-                )
+                st.divider()
+                st.header("Results")
+                result_col, explain_col = st.columns([1, 1.15], gap="large")
+                with result_col:
+                    with st.container(border=True):
+                        st.caption("PREDICTED DISEASE")
+                        st.subheader(best_result["class_name"])
+                        st.metric("Model confidence", f"{confidence:.2f}%")
+                        st.markdown("**Top 3 predictions**")
+                        for result in results:
+                            st.write(
+                                f"{result['class_name']} · {result['confidence']:.2f}%"
+                            )
+                            st.progress(min(result["confidence"] / 100, 1.0))
+
+                    if confidence < 60:
+                        st.warning(
+                            "The model is uncertain about this prediction. "
+                            "Try uploading a clearer leaf image."
+                        )
+
+                with explain_col:
+                    with st.container(border=True):
+                        st.subheader("Why this prediction?")
+                        st.caption(
+                            "Grad-CAM highlights image regions associated with the "
+                            "selected class score; it does not confirm where a disease "
+                            "is biologically present."
+                        )
+                        if gradcam_class != best_result["class_name"]:
+                            st.warning("The Grad-CAM target differs from the top prediction.")
+                        heatmap_col, overlay_col = st.columns(2)
+                        with heatmap_col:
+                            st.image(
+                                heatmap,
+                                caption="Grad-CAM heatmap",
+                                use_container_width=True,
+                            )
+                        with overlay_col:
+                            st.image(
+                                overlay,
+                                caption="Heatmap over the resized model input",
+                                use_container_width=True,
+                            )
+            except Exception as exc:
+                st.error(f"Analysis failed: {exc}")
+    except (UnidentifiedImageError, OSError, ValueError) as exc:
+        st.error(
+            "Could not read this image. Try a valid JPG, PNG, or JFIF file. "
+            f"Details: {exc}"
+        )
 
 st.divider()
 st.markdown(

@@ -1,16 +1,20 @@
-
+"""Smoke-test Grad-CAM with a generated RGB image (no dataset file required)."""
 from PIL import Image
+
 from src.grad_cam import generate_gradcam
+from src.prediction import predict_image
 
-# Load the test leaf image
-image = Image.open("docs/PotatoEarlyBlight2.jfif")
 
-# Generate Grad-CAM heatmap
-heatmap, predicted_class = generate_gradcam(image)
+image = Image.new("RGB", (256, 256), color=(72, 128, 54))
+prediction = predict_image(image)[0]
+heatmap, overlay, predicted_class = generate_gradcam(
+    image,
+    target_class_index=prediction["class_index"],
+)
 
-# Save the output
-heatmap.save("docs/gradcam_result.jpg")
-
+assert heatmap.size == (224, 224)
+assert overlay.size == (224, 224)
+assert predicted_class == prediction["class_name"]
 print("Predicted class:", predicted_class)
-print("Grad-CAM generated successfully!")
-print("Saved at: docs/gradcam_result.jpg")
+print("Grad-CAM heatmap:", heatmap.size)
+print("Overlay:", overlay.size)
