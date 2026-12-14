@@ -2,9 +2,9 @@
 
 LeafLens is a plant-leaf disease classification prototype. It predicts one of 38 plant/disease classes, shows the top three predictions, and provides a Grad-CAM visualization. It is an educational tool, not professional agricultural diagnosis.
 
-> **Recommended training notebook:** [LeafLens Final Training and Evaluation](notebooks/LeafLens_Final_Training_and_Evaluation.ipynb)
+> **🌿 Live Demo: LeafLens – Plant Disease Detection:** [Open the app](https://leaflens-resnet-demo.streamlit.app/)
 >
-> **Application:** [app.py](app.py). A deployed Streamlit application URL is not recorded in this repository.
+> **Recommended training notebook:** [LeafLens Final Training and Evaluation](notebooks/LeafLens_Final_Training_and_Evaluation.ipynb)
 
 ## Features
 
@@ -53,6 +53,10 @@ These metrics and training logs are saved outputs from the Kaggle run included i
 Grad-CAM uses gradients from the final ResNet18 convolutional block to highlight image regions associated with a selected class score. It is a coarse visualization of model sensitivity, not proof that the model identified a biological disease feature. The final notebook demonstrates it on grouped validation images.
 
 ## Application and inference
+
+**Live application:** [LeafLens – Plant Disease Detection](https://leaflens-resnet-demo.streamlit.app/).
+
+Upload a JPG, PNG, or JFIF leaf image to view the model’s top predictions and its Grad-CAM visualization.
 
 The active checkpoint is `artifacts/models/leaflens_resnet18_stage2_best.pth`. The app reconstructs ResNet18 with 38 outputs and loads this checkpoint without downloading pretrained weights. Images are converted to RGB, resized to 224 × 224, converted to tensors, and normalized with ImageNet mean `(0.485, 0.456, 0.406)` and standard deviation `(0.229, 0.224, 0.225)`. The notebook's deployment export writes the checkpoint and metadata in the `artifacts/` structure used by the app.
 
