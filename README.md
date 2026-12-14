@@ -4,7 +4,7 @@ LeafLens is a plant-leaf disease classification prototype. It predicts one of 38
 
 > **🌿 Live Demo: LeafLens – Plant Disease Detection:** [Open the app](https://leaflens-resnet-demo.streamlit.app/)
 >
-> **Recommended training notebook:** [LeafLens Final Training and Evaluation](notebooks/LeafLens_Final_Training_and_Evaluation.ipynb)
+>
 
 ## Features
 
